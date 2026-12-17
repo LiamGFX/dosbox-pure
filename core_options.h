@@ -310,12 +310,12 @@ static retro_core_option_v2_definition option_defs[DBP_Option::_OPTIONS_TOTAL] =
 		// SuperViewer (mdex) fork: before March 2022 (upstream c763ce0) the core
 		// mounted a ZIP whose root holds just one folder with that folder's
 		// contents as C:\; upstream now does that only when a legacy GAME.save.zip
-		// exists. Collections such as eXoDOS and eXoWin3x ship each game as one
-		// folder in a ZIP and their .conf files expect that folder to be C:\, so
-		// a frontend can turn the old behavior back on per game with this option.
+		// exists. Some game collections ship each game as one folder in a ZIP and
+		// expect that folder to be C:\, so a frontend can turn the old behavior
+		// back on with this option.
 		"dosbox_pure_zip_solo_root",
 		"Advanced > ZIP With One Top Folder", NULL,
-		"When a ZIP file contains only a single folder at its root, mount the contents of that folder as the C: drive instead of the folder itself (the behavior before March 2022, needed by eXoDOS and eXoWin3x games).", NULL,
+		"When a ZIP file contains only a single folder at its root, mount the contents of that folder as the C: drive instead of the folder itself (the behavior before March 2022, needed by some game collections).", NULL,
 		DBP_OptionCat::General,
 		{
 			{ "false", "Mount the ZIP root (default)" },
