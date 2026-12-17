@@ -87,7 +87,7 @@ jobs:
         path: dosbox_pure_libretro.dylib
 
   macos-arm64:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
     - name: Version string
@@ -100,7 +100,7 @@ jobs:
         path: dosbox_pure_libretro.dylib
 
   ios-arm64:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
     - name: Version string
@@ -113,7 +113,7 @@ jobs:
         path: dosbox_pure_libretro_ios.dylib
 
   tvos-arm64:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
     - name: Version string
