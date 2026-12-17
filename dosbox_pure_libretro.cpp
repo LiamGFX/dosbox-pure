@@ -60,6 +60,7 @@ static retro_system_av_info av_info;
 static enum DBP_State : Bit8u { DBPSTATE_BOOT, DBPSTATE_EXITED, DBPSTATE_SHUTDOWN, DBPSTATE_REBOOT, DBPSTATE_FIRST_FRAME, DBPSTATE_RUNNING } dbp_state;
 static enum DBP_SerializeMode : Bit8u { DBPSERIALIZE_STATES, DBPSERIALIZE_REWIND, DBPSERIALIZE_DISABLED } dbp_serializemode;
 static bool dbp_game_running, dbp_pause_events, dbp_paused_midframe, dbp_frame_pending, dbp_biosreboot, dbp_biospoweroff, dbp_system_cached, dbp_system_scannable, dbp_refresh_memmaps;
+static bool dbp_zip_solo_root; // SuperViewer (mdex) fork, see dosbox_pure_zip_solo_root in core_options.h
 static bool dbp_optionsupdatecallback, dbp_reboot_set64mem, dbp_use_network, dbp_had_game_running, dbp_strict_mode, dbp_legacy_save, dbp_save_name, dbp_wasloaded, dbp_skip_c_mount;
 static signed char dbp_menu_time, dbp_conf_loading, dbp_reboot_machine;
 static Bit8u dbp_alphablend_base;
@@ -975,13 +976,13 @@ static DOS_Drive* DBP_Mount(unsigned image_index = 0, bool unmount_existing = tr
 		if (!unmount_existing && Drives[letter-'A']) return NULL;
 		std::string* ziperr = NULL;
 		if ((ext[3]|0x20) != 'c')
-			drive = zipDrive::MountWithDependencies(path, ziperr, dbp_strict_mode, dbp_legacy_save);
+			drive = zipDrive::MountWithDependencies(path, ziperr, dbp_strict_mode, dbp_legacy_save || dbp_zip_solo_root);
 		else
 		{
 			// When loading a DOSC file, load the corresponding DOSZ file, but strip out a [VARIANT] specifier at the end.
 			std::string dosz_path(path);
 			dosz_path.back() = (ext[3] == 'c' ? 'z' : 'Z'); // swap dosc -> dosz with same capitalization
-			drive = zipDrive::MountWithDependencies(dosz_path.c_str(), ziperr, dbp_strict_mode, dbp_legacy_save);
+			drive = zipDrive::MountWithDependencies(dosz_path.c_str(), ziperr, dbp_strict_mode, dbp_legacy_save || dbp_zip_solo_root);
 		}
 		if (!drive)
 		{
@@ -2317,6 +2318,7 @@ static bool check_variables()
 
 	bool old_strict_mode = dbp_strict_mode;
 	dbp_strict_mode = (DBP_Option::Get(DBP_Option::strict_mode)[0] == 't');
+	dbp_zip_solo_root = (DBP_Option::Get(DBP_Option::zip_solo_root)[0] == 't');
 	if (old_strict_mode != dbp_strict_mode && dbp_state != DBPSTATE_BOOT && !dbp_game_running)
 		dbp_state = DBPSTATE_REBOOT;
 
