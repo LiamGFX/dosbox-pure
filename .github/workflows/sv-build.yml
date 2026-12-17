@@ -1,0 +1,161 @@
+# SuperViewer (mdex) fork: builds the core for every platform mdex runs it on
+# (the targets in Superserver's tools/fetch_cores.sh) and, for an sv-* tag,
+# publishes them as one release. Upstream's build.yml is left unchanged so
+# upstream merges stay easy; it only runs on main. Each release file is
+# <target>.zip holding the core under the libretro buildbot's file name, so
+# fetch_cores.sh can take DOSBox Pure from here the same way as the buildbot.
+name: SV Build
+on:
+  push:
+    tags: [ 'sv-*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x86_64:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: microsoft/setup-msbuild@v2
+    - name: Version string
+      shell: bash
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: MSBuild.exe dosbox_pure_libretro.vcxproj /p:Configuration=Release /p:Platform=x64
+    - uses: actions/upload-artifact@v4
+      with:
+        name: windows-x86_64
+        path: build/Release_64bit/dosbox_pure_libretro.dll
+
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    # Built in an older Ubuntu, as upstream's release builds are, so the core
+    # also loads on distros with an older glibc.
+    - name: Build
+      run: docker run --rm -v "$PWD:/work" -w /work ubuntu:20.04 bash -c "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y install make g++ && make -j4"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: linux-x86_64
+        path: dosbox_pure_libretro.so
+
+  linux-aarch64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: docker run --rm -v "$PWD:/work" -w /work ubuntu:20.04 bash -c "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y install make g++ && make -j4"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: linux-aarch64
+        path: dosbox_pure_libretro.so
+
+  macos-x86_64:
+    runs-on: macos-15-intel
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: make -j4
+    - uses: actions/upload-artifact@v4
+      with:
+        name: macos-x86_64
+        path: dosbox_pure_libretro.dylib
+
+  macos-arm64:
+    runs-on: macos-14
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: make -j4
+    - uses: actions/upload-artifact@v4
+      with:
+        name: macos-arm64
+        path: dosbox_pure_libretro.dylib
+
+  ios-arm64:
+    runs-on: macos-14
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: make -j4 platform=ios-arm64
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ios-arm64
+        path: dosbox_pure_libretro_ios.dylib
+
+  tvos-arm64:
+    runs-on: macos-14
+    steps:
+    - uses: actions/checkout@v4
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: make -j4 platform=tvos-arm64
+    - uses: actions/upload-artifact@v4
+      with:
+        name: tvos-arm64
+        path: dosbox_pure_libretro_tvos.dylib
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    # The NDK upstream builds with (r20b), so our Android core matches theirs.
+    - uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: r20b
+        local-cache: false
+    - name: Version string
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: |
+        cd jni
+        ndk-build -j4
+        cd ..
+        mkdir -p out/armeabi-v7a out/arm64-v8a
+        cp libs/armeabi-v7a/libretro.so out/armeabi-v7a/dosbox_pure_libretro_android.so
+        cp libs/arm64-v8a/libretro.so out/arm64-v8a/dosbox_pure_libretro_android.so
+    - uses: actions/upload-artifact@v4
+      with:
+        name: android-armeabi-v7a
+        path: out/armeabi-v7a/dosbox_pure_libretro_android.so
+    - uses: actions/upload-artifact@v4
+      with:
+        name: android-arm64-v8a
+        path: out/arm64-v8a/dosbox_pure_libretro_android.so
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows-x86_64, linux-x86_64, linux-aarch64, macos-x86_64, macos-arm64, ios-arm64, tvos-arm64, android]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        path: cores
+    - name: Zip each core as <target>.zip
+      run: |
+        mkdir out
+        for d in cores/*/; do
+          t=$(basename "$d")
+          (cd "$d" && zip -9 "../../out/$t.zip" *)
+        done
+        (cd out && sha256sum *.zip > SHA256SUMS)
+        ls -l out
+    - name: Publish the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "DOSBox Pure with the dosbox_pure_zip_solo_root core option (SuperViewer/mdex fork). Source: this tag." out/*
