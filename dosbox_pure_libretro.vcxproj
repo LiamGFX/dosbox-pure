@@ -20,6 +20,14 @@
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectName>dosbox_pure_libretro</ProjectName>
@@ -46,8 +54,10 @@
   <PropertyGroup>
     <OutDir Condition="'$(Platform)'=='x64'">$(ProjectDir)\build\$(Configuration)_64bit\</OutDir>
     <OutDir Condition="'$(Platform)'=='Win32'">$(ProjectDir)\build\$(Configuration)_32bit\</OutDir>
+    <OutDir Condition="'$(Platform)'=='ARM64'">$(ProjectDir)\build\$(Configuration)_arm64\</OutDir>
     <IntDir Condition="'$(Platform)'=='x64'">$(ProjectDir)\build\$(Configuration)_64bit\</IntDir>
     <IntDir Condition="'$(Platform)'=='Win32'">$(ProjectDir)\build\$(Configuration)_32bit\</IntDir>
+    <IntDir Condition="'$(Platform)'=='ARM64'">$(ProjectDir)\build\$(Configuration)_arm64\</IntDir>
     <TLogLocation>$(IntDir)</TLogLocation>
     <IntermediateOutputPath>$(IntDir)</IntermediateOutputPath>
     <GenerateManifest>false</GenerateManifest>
@@ -65,7 +75,7 @@
       <PreprocessorDefinitions>_HAS_EXCEPTIONS=0;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <PreprocessorDefinitions Condition="'$(Platform)'=='x64'">WIN64;_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Platform)'=='x64' Or '$(Platform)'=='ARM64'">WIN64;_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ProjectDir)include</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Condition="'$(Configuration)'=='Debug'">
