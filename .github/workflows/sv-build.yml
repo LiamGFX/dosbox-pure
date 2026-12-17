@@ -29,6 +29,22 @@ jobs:
         name: windows-x86_64
         path: build/Release_64bit/dosbox_pure_libretro.dll
 
+  # Native ARM64 runner (free for public repos); uses the ARM64 platform in dosbox_pure_libretro.vcxproj.
+  windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+    - uses: actions/checkout@v4
+    - uses: microsoft/setup-msbuild@v2
+    - name: Version string
+      shell: bash
+      run: perl -i -pe "s/\"(.*)\"/\"\1-sv-${GITHUB_SHA::7}\"/g" dosbox_pure_ver.h
+    - name: Build
+      run: MSBuild.exe dosbox_pure_libretro.vcxproj /p:Configuration=Release /p:Platform=ARM64
+    - uses: actions/upload-artifact@v4
+      with:
+        name: windows-arm64
+        path: build/Release_arm64/dosbox_pure_libretro.dll
+
   linux-x86_64:
     runs-on: ubuntu-latest
     steps:
@@ -139,7 +155,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [windows-x86_64, linux-x86_64, linux-aarch64, macos-x86_64, macos-arm64, ios-arm64, tvos-arm64, android]
+    needs: [windows-x86_64, windows-arm64, linux-x86_64, linux-aarch64, macos-x86_64, macos-arm64, ios-arm64, tvos-arm64, android]
     runs-on: ubuntu-latest
     steps:
     - uses: actions/download-artifact@v4
